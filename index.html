@@ -737,9 +737,9 @@ const ROUTINES={
     ["Foam roll glutes and outer hip (TFL)","1–2 min each side; go easy on the IT band itself"]]}
 };
 
-// After-work home session, 30 min max: no gym or equipment beyond a chair, a step, a towel and a ball/bottle.
-// Picks blocks from current discomforts (foot, hips) and adds lower-body strength, trimmed to fit.
-const HOME_MAX_MIN=30;
+// After-work home session: 15 min and 6 exercises max; no equipment beyond a chair, a step, a towel and a ball/bottle.
+// Takes the most useful exercise from each area in turn, with an extra pick for the area that hurts most.
+const HOME_MAX_MIN=15,HOME_MAX_ITEMS=6;
 function buildHomeSession(status){
   const f=status.foot,h=status.hip,blocks=[];
   const foot={key:"foot",title:"Foot & calf",items:[
@@ -764,13 +764,17 @@ function buildHomeSession(status){
   if(f<=6)legs.items.push({name:"Wall sit",dose:"3 × 30 s",min:2});
   // Order by what hurts most; legs always included since they feel weak.
   const order=f>=4&&f>=h?[foot,hips,legs]:h>=4?[hips,legs,foot]:[legs,hips,foot];
-  for(const b of order)blocks.push({...b,items:b.items.slice()});
-  // Trim to fit: drop non-core items from the last block first, then core items from the last block.
-  const total=()=>blocks.reduce((a,b)=>a+b.items.reduce((x,i)=>x+i.min,0),0);
-  for(const pass of[false,true])for(let bi=blocks.length-1;bi>=0&&total()>HOME_MAX_MIN;bi--){
-    const b=blocks[bi];for(let ii=b.items.length-1;ii>=0&&total()>HOME_MAX_MIN;ii--)if(pass||!b.items[ii].core)b.items.splice(ii,1);
+  // Candidates per area, key exercises first; picks go area 1, area 1, area 2, area 3, then round again.
+  const queues=order.map(b=>[...b.items.filter(i=>i.core),...b.items.filter(i=>!i.core)]);
+  const picked=order.map(()=>[]);let minutes=0,count=0;
+  const turns=[0,0,1,2,0,1,2,0,1,2,0,1,2];
+  for(const bi of turns){
+    if(count>=HOME_MAX_ITEMS)break;
+    const q=queues[bi],i=q.findIndex(it=>minutes+it.min<=HOME_MAX_MIN);if(i<0)continue;
+    const [it]=q.splice(i,1);picked[bi].push(it);minutes+=it.min;count++;
   }
-  return{blocks:blocks.filter(b=>b.items.length),minutes:total(),focus:order[0].title};
+  for(let bi=0;bi<order.length;bi++)blocks.push({...order[bi],items:picked[bi]});
+  return{blocks:blocks.filter(b=>b.items.length),minutes,focus:order[0].title};
 }
 
 // 7-day plan from today. Runs Mon/Wed/Fri, upper body Tue/Thu, weekends free; the after-work home session every weekday.

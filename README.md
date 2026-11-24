@@ -81,8 +81,8 @@ Read these views, not the raw tables. They de-duplicate across Garmin and Fitbod
   - Nothing flagged: an easy ~3 mi run, with strides on Wednesday.
   - Less than 6 h of sleep shortens today's run.
 - **Upper body Tue/Thu (Fitbod):** always kept. Skip leg work while the lower body is flagged.
-- **After-work home session (30 min max, every day, optional on weekends):**
+- **After-work home session (15 min and 6 exercises max, every day, optional on weekends):**
   - Blocks: foot & calf, hips (tight from sitting), and no-equipment leg strength.
-  - Ordered by what hurts most and trimmed to fit 30 minutes.
+  - One key exercise per area in turn, with an extra pick for what hurts most.
   - Heel and leg loading only appears when the foot is calm enough.
 - These are simple rules, not medical advice.
