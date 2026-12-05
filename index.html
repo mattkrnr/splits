@@ -199,6 +199,23 @@ main .wrap{padding-bottom:84px}
 .sheet .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 @media (max-width:420px){.stat b{font-size:24px}.day{min-height:90px}}
 @media (prefers-reduced-motion:no-preference){nav.tabs button{transition:color .15s,border-color .15s}}
+/* Feet tab: plantar fasciitis moves, each with a drawn how-to figure */
+.move{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:600px){.move{grid-template-columns:220px 1fr;align-items:start}}
+.move svg{width:100%;height:auto;background:var(--bg);border-radius:8px;display:block}
+.move svg .fig{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.move svg .thin{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.move svg .ghost{fill:none;stroke:var(--line);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.move svg .hot{fill:none;stroke:var(--warn);stroke-width:7;stroke-linecap:round}
+.move svg .arr{fill:none;stroke:var(--run);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.move svg .head{fill:var(--ink)} .move svg .roll{fill:var(--other-soft);stroke:var(--other);stroke-width:3}
+.move svg .foot{fill:var(--surface);stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
+.move svg .towel{fill:var(--other-soft);stroke:var(--other);stroke-width:3;stroke-linejoin:round}
+.move svg text{font:600 11px var(--f-body);fill:var(--muted)}
+.move ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.move .dose{font:600 18px var(--f-display);letter-spacing:.04em;color:var(--run)}
+.kind{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;align-self:flex-start}
+.kind.st{background:var(--run-soft);color:var(--run)} .kind.sg{background:var(--lift-soft);color:var(--lift)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </body>
@@ -214,6 +231,7 @@ main .wrap{padding-bottom:84px}
     <div class="brand"><h1><a class="back" id="backHome" href="/" aria-label="Back to Matt's Apps" hidden>←</a><span>Split<span>s</span></span></h1><span><small id="srcSummary">loading…</small> <button class="linkbtn" id="signOutBtn" type="button" hidden>Sign out</button></span></div>
     <nav class="tabs" role="tablist">
       <button role="tab" id="tab-today" aria-selected="true" data-view="today">Today</button>
+      <button role="tab" id="tab-feet" aria-selected="false" data-view="feet">Feet</button>
       <button role="tab" id="tab-run" aria-selected="false" data-view="run">Running</button>
       <button role="tab" id="tab-lift" aria-selected="false" data-view="lift">Strength</button>
       <button role="tab" id="tab-sleep" aria-selected="false" data-view="sleep">Sleep</button>
@@ -254,6 +272,105 @@ main .wrap{padding-bottom:84px}
   </div>
   <div class="stats" id="todayStats"></div>
   <div class="panel" id="otherPanel"><div class="row between"><h3>Other activity, last 14 days</h3><span id="otherChip"></span></div><div class="list" id="otherList"></div></div>
+</section>
+
+<section class="view" id="view-feet" hidden>
+  <h2>Feet</h2>
+  <p class="muted">For plantar fasciitis. Before every workout, do one stretch and one strength move. Keep it gentle: stop if pain goes above 4/10.</p>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--run)"/></marker></defs></svg>
+
+  <div class="panel move">
+    <svg viewBox="0 0 240 160" role="img" aria-label="Foot crossed over the other knee, hand pulling the toes back toward the shin, stretching the arch">
+      <path class="foot" d="M78,8 L112,8 L112,78 C124,86 150,98 176,104 C188,106 196,104 204,96 L214,82 C220,76 230,82 226,92 L214,114 C208,126 196,130 180,130 L150,128 C126,124 112,124 96,130 C80,136 62,134 60,118 C58,104 70,92 78,80 Z"/>
+      <path class="hot" d="M74,128 C100,120 130,118 172,126" stroke-dasharray="2 9"/>
+      <rect x="200" y="66" width="22" height="44" rx="11" transform="rotate(30 211 88)" style="fill:var(--muted);stroke:var(--ink);stroke-width:3"/>
+      <path class="arr" d="M196,48 C170,34 146,30 126,34" marker-end="url(#ah)"/>
+      <text x="70" y="152">stretch along the arch</text><text x="170" y="62">pull toes</text>
+    </svg>
+    <div class="col" style="display:flex;flex-direction:column;gap:8px">
+      <span class="kind st">Stretch</span>
+      <h2>Plantar fascia stretch</h2>
+      <ol>
+        <li>Sit and cross your sore foot over your other knee.</li>
+        <li>Hold your heel with one hand. With the other, pull your toes back toward your shin.</li>
+        <li>Stop when you feel a stretch along the bottom of your foot.</li>
+      </ol>
+      <span class="dose">Hold 30 s · 3 times</span>
+      <span class="muted small">Best done before your first steps in the morning, too. <a href="https://www.columbiadoctors.org/health-library/multimedia/plantar-fascia-stretch/" target="_blank" rel="noopener">More detail</a></span>
+    </div>
+  </div>
+
+  <div class="panel move">
+    <svg viewBox="0 0 240 160" role="img" aria-label="Standing facing a wall, hands on the wall, back leg straight with heel down, front knee bent">
+      <line class="thin" x1="208" y1="6" x2="208" y2="146"/><line class="thin" x1="10" y1="146" x2="230" y2="146"/>
+      <circle class="head" cx="170" cy="26" r="12"/>
+      <path class="fig" d="M162,42 L122,82"/>
+      <path class="fig" d="M156,50 L206,54"/>
+      <path class="fig" d="M122,82 L158,108 L150,142 L172,143"/>
+      <path class="fig" d="M122,82 L66,140 L48,142"/>
+      <path class="hot" d="M70,134 L92,112"/>
+      <text x="14" y="120">heel down</text><text x="40" y="104" style="fill:var(--warn)">calf</text>
+    </svg>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span class="kind st">Stretch</span>
+      <h2>Calf stretch</h2>
+      <ol>
+        <li>Face a wall with your hands on it.</li>
+        <li>Step one foot back. Keep that leg straight and the heel on the floor.</li>
+        <li>Bend your front knee and lean in until you feel it in the back calf.</li>
+      </ol>
+      <span class="dose">Hold 30 s · 2–4 times each side</span>
+      <span class="muted small">Or hang your heels off a step and let them sink. <a href="https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.ad1503" target="_blank" rel="noopener">More detail</a></span>
+    </div>
+  </div>
+
+  <div class="panel move">
+    <svg viewBox="0 0 240 160" role="img" aria-label="Standing near a wall with toes up on a rolled towel, rising up onto the balls of the feet">
+      <line class="thin" x1="226" y1="6" x2="226" y2="146"/><line class="thin" x1="10" y1="146" x2="230" y2="146"/>
+      <path class="ghost" d="M120,64 L120,140 L148,140"/>
+      <circle class="head" cx="122" cy="14" r="12"/>
+      <path class="fig" d="M122,30 L120,74"/>
+      <path class="fig" d="M122,38 L170,50 L224,48"/>
+      <path class="fig" d="M120,74 L118,122 L134,140 L150,134"/>
+      <circle class="roll" cx="156" cy="138" r="8"/>
+      <path class="hot" d="M119,112 L120,90"/>
+      <path class="arr" d="M86,138 L86,100" marker-end="url(#ah)"/>
+      <text x="40" y="94">heels up</text><text x="150" y="122">rolled towel</text>
+    </svg>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span class="kind sg">Strength</span>
+      <h2>Heel raise, toes on a towel</h2>
+      <ol>
+        <li>Roll up a towel and set it on the floor by a wall.</li>
+        <li>Stand with your toes up on the towel, hands on the wall for balance.</li>
+        <li>Rise up onto the balls of your feet. 3 s up, 3 s down.</li>
+      </ol>
+      <span class="dose">10–12 slow reps</span>
+      <span class="muted small">Too easy? Do it on one leg. <a href="https://www.bustle.com/wellness/best-exercises-for-plantar-fasciitis/amp" target="_blank" rel="noopener">More detail</a></span>
+    </div>
+  </div>
+
+  <div class="panel move">
+    <svg viewBox="0 0 240 176" role="img" aria-label="Foot flat on a towel, toes curling to pull the towel back toward the heel">
+      <line class="thin" x1="10" y1="146" x2="230" y2="146"/>
+      <path class="towel" d="M30,146 L120,146 C130,132 138,132 144,146 C150,130 160,130 166,146 L230,146 L230,152 L30,152 Z"/>
+      <path class="foot" d="M40,10 L74,10 L74,82 C90,92 120,104 150,110 C166,112 176,112 184,118 C192,124 194,134 188,140 L180,144 C150,144 120,142 96,142 C76,142 54,142 46,132 C38,120 40,98 40,84 Z"/>
+      <path class="arr" d="M200,128 C214,112 212,96 196,92" marker-end="url(#ah)"/>
+      <path class="arr" d="M150,164 L104,164" marker-end="url(#ah)"/>
+      <text x="176" y="84">curl toes</text><text x="160" y="168">pull towel in</text>
+    </svg>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span class="kind sg">Strength</span>
+      <h2>Towel scrunch</h2>
+      <ol>
+        <li>Sit with your foot flat on a towel on a hard floor (not carpet).</li>
+        <li>Curl your toes to drag the towel toward you.</li>
+        <li>Push it back out with your toes. That's one rep.</li>
+      </ol>
+      <span class="dose">8–12 reps each foot</span>
+      <span class="muted small"><a href="https://www.hss.edu/health-library/move-better/plantar-fasciitis-stretches" target="_blank" rel="noopener">More detail</a></span>
+    </div>
+  </div>
 </section>
 
 <section class="view" id="view-run" hidden>
