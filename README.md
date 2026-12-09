@@ -86,3 +86,6 @@ Read these views, not the raw tables. They de-duplicate across Garmin and Fitbod
   - One key exercise per area in turn, with an extra pick for what hurts most.
   - Heel and leg loading only appears when the foot is calm enough.
 - These are simple rules, not medical advice.
+
+## Screenshot workouts
+Forgot to record a lift on your watch? On the **Strength** tab, choose the Fitbod summary screenshot. Splits reads the date on your phone (tesseract.js, loaded only when you pick a photo) and saves only the date and minutes to `splits_photo_workouts`. The picture is never uploaded. WWG Bot counts these toward its weekly workout check, unless Garmin already has a strength workout that day.

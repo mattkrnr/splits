@@ -122,6 +122,9 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .phase ul{margin:4px 0 0;padding-left:18px}
 .toast{min-height:1.5em;font-size:13px;color:var(--lift)}
 .toast.err{color:var(--warn)}
+.photolog input{font:500 16px var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.photolog input[type=number]{width:5em}
+.photolog .item button{border:0;background:none;color:var(--muted);cursor:pointer;font:600 13px var(--f-body);padding:0 4px}
 .auth{border-left:4px solid var(--run)}
 .linkbtn{border:0;background:none;color:var(--muted);font:500 12px var(--f-mono);cursor:pointer;padding:2px 4px;text-decoration:underline}
 .idbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -388,6 +391,20 @@ main .wrap{padding-bottom:84px}
 
 <section class="view" id="view-lift" hidden>
   <div class="row between"><h2>Strength</h2><span id="liftChip"></span></div>
+  <div class="panel photolog">
+    <div class="row between">
+      <h3>Log a workout from a screenshot</h3>
+      <label class="btn" for="photoFile">Choose screenshot<input type="file" id="photoFile" accept="image/*"></label>
+    </div>
+    <p class="muted" style="font-size:13px">For a Fitbod session that never made it to Garmin. Splits reads the date off the summary on this device; the picture isn't uploaded or kept. Counts toward the WWG Bot weekly check, unless Garmin already has a strength workout that day.</p>
+    <div class="row">
+      <label>Date <input type="date" id="photoDate"></label>
+      <label>Minutes <input type="number" id="photoMin" min="0" max="600" inputmode="numeric" placeholder="opt."></label>
+      <button class="btn" id="photoSave" type="button">Log workout</button>
+    </div>
+    <div class="toast" id="photoToast" role="status"></div>
+    <div class="list" id="photoList"></div>
+  </div>
   <div class="panel">
     <div class="row between">
       <h3>Fitbod import</h3>
@@ -1189,16 +1206,63 @@ $("#signInBtn").addEventListener("click",async()=>{$("#signInBtn").textContent="
 $("#signOutBtn").addEventListener("click",()=>sb.auth.signOut());
 $("#retryBtn").addEventListener("click",()=>loadData());
 
+/* ---------- workout from a screenshot (read on-device, only the date is saved) ---------- */
+// Fitbod's summary header reads like "FITBOD 12/5/26 • 23m". Returns {date:"YYYY-MM-DD", minutes} or null.
+function parseWorkoutShot(text){
+  const m=/(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?:\D{1,4}(\d{1,3})\s*m\b)?/.exec(text||"");if(!m)return null;
+  const mo=+m[1],d=+m[2],y=m[3].length===2?2000+(+m[3]):+m[3];
+  if(mo<1||mo>12||d<1||d>31)return null;
+  return{date:`${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`,minutes:m[4]?+m[4]:null};
+}
+let ocrLib=null;
+function loadOcr(){if(window.Tesseract)return Promise.resolve();if(ocrLib)return ocrLib;
+  ocrLib=new Promise((ok,bad)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=ok;sc.onerror=()=>{ocrLib=null;bad(new Error("Couldn't load the reader"))};document.head.appendChild(sc)});
+  return ocrLib}
+// Only the top strip (where the date is) is read, enlarged 2x: faster and more accurate.
+async function readShot(file){
+  const img=await createImageBitmap(file);const h=Math.max(120,Math.round(img.height*.12));
+  const c=document.createElement("canvas");c.width=img.width*2;c.height=h*2;
+  c.getContext("2d").drawImage(img,0,0,img.width,h,0,0,c.width,c.height);img.close&&img.close();
+  await loadOcr();const{data}=await window.Tesseract.recognize(c,"eng");return data.text;
+}
+let photoRows=[];
+async function loadPhotoWorkouts(){if(!sb||!user)return;
+  const{data,error}=await sb.from("splits_photo_workouts").select("id,workout_date,minutes").order("workout_date",{ascending:false}).limit(10);
+  if(!error){photoRows=data;renderPhotoList()}}
+function renderPhotoList(){const el=$("#photoList");if(!el)return;
+  el.innerHTML=photoRows.map(r=>`<div class="item"><span>${esc(new Date(r.workout_date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}))}${r.minutes?` · ${r.minutes} min`:""}</span><span><button type="button" data-del="${r.id}" aria-label="Remove">Remove</button></span></div>`).join("")}
+$("#photoDate").value=ymd(new Date());
+$("#photoFile").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;const el=$("#photoToast");
+  say(el,"Reading the date… (the picture stays on this device)");
+  try{const p=parseWorkoutShot(await readShot(f));
+    if(!p)return say(el,"Couldn't find a date on that screenshot. Set it above and tap Log workout.",true);
+    $("#photoDate").value=p.date;$("#photoMin").value=p.minutes??"";
+    say(el,"Found "+new Date(p.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})+(p.minutes?`, ${p.minutes} min`:"")+". Check it, then tap Log workout.")}
+  catch(err){say(el,(err&&err.message||"Couldn't read the screenshot")+". Set the date above and tap Log workout.",true)}});
+$("#photoSave").addEventListener("click",async()=>{const el=$("#photoToast");
+  if(!user)return say(el,"Sign in first.",true);
+  const date=$("#photoDate").value;if(!date)return say(el,"Pick a date.",true);
+  if(date>ymd(new Date()))return say(el,"That date is in the future.",true);
+  const min=$("#photoMin").value===""?null:Math.round(+$("#photoMin").value);
+  if(photoRows.some(r=>r.workout_date===date)&&$("#photoSave").dataset.sure!==date){$("#photoSave").dataset.sure=date;return say(el,"You already logged a workout that day. Tap Log workout again to add a second one.",true)}
+  delete $("#photoSave").dataset.sure;
+  const{error}=await sb.from("splits_photo_workouts").insert({user_id:user.id,workout_date:date,minutes:min});
+  if(error)return say(el,"Couldn't save ("+error.message+").",true);
+  say(el,"Logged. It counts toward this week's check.");$("#photoMin").value="";loadPhotoWorkouts()});
+$("#photoList").addEventListener("click",async e=>{const id=e.target.dataset&&e.target.dataset.del;if(!id)return;
+  const{error}=await sb.from("splits_photo_workouts").delete().eq("id",id);
+  if(error)return say($("#photoToast"),"Couldn't remove it ("+error.message+").",true);loadPhotoWorkouts()});
+
 /* ---------- boot ---------- */
 // Opened from the homepage? Show a back arrow (remembered across the Google sign-in round trip).
 try{if(new URLSearchParams(location.search).get("from")==="home")sessionStorage.setItem("splits.fromHome","1");$("#backHome").hidden=sessionStorage.getItem("splits.fromHome")!=="1"}catch(e){}
-window.__splits={parseFitbod,parseGarmin,parseCSV};
+window.__splits={parseFitbod,parseGarmin,parseCSV,parseWorkoutShot};
 const g=local.get("splits.goal");if(g)$("#goalMile").value=g;
 const t0=local.get("splits.tab");if(t0&&document.getElementById("view-"+t0))show(t0);
 function setUser(s){
   const next=s&&s.user||null;if((next&&next.id)===(user&&user.id)&&loadState!=="starting")return;
   user=next;
-  if(user)loadData();else{real={acts:[],sleep:[],lifts:[]};syncRow=null;loadState="signed-out";applyData()}
+  if(user){loadData();loadPhotoWorkouts()}else{photoRows=[];renderPhotoList();real={acts:[],sleep:[],lifts:[]};syncRow=null;loadState="signed-out";applyData()}
 }
 applyData();
 if(!window.supabase||!cfg.url||!cfg.key){loadState="unconfigured";render()}
